@@ -1,12 +1,13 @@
 # Python AI Assistant
 
-A beginner-friendly terminal assistant with PIN-based accounts, local JSON chat history, and an Azure OpenAI model deployed through Azure AI Foundry.
+A beginner-friendly terminal and desktop assistant with PIN-based accounts, local JSON chat history, and an Azure OpenAI model deployed through Azure AI Foundry.
 
 ## Features
 
 - Create an account and log in with a username and 4-12 digit PIN.
 - PINs are salted and hashed; they are never saved as plain text.
 - View, export, or delete your own saved chat history, log out, or quit.
+- Use a modern Flet desktop interface for login, chat, history, and export.
 - Save accounts and conversations in JSON files under `data/`.
 - Export chat history to a timestamped TXT file under `exports/`.
 - Keep recent conversation context when asking the AI a follow-up question.
@@ -39,6 +40,13 @@ If PowerShell blocks virtual-environment activation, you can invoke the environm
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m assistant_app
+.\.venv\Scripts\python.exe -m assistant_app.gui
+```
+
+Start the desktop GUI with:
+
+```powershell
+python -m assistant_app.gui
 ```
 
 ## Setup on macOS or Linux
@@ -55,6 +63,12 @@ Fill in the Azure OpenAI values in `.env`, then start the app:
 
 ```bash
 python -m assistant_app
+```
+
+Start the desktop GUI with:
+
+```bash
+python -m assistant_app.gui
 ```
 
 ## Azure AI Foundry setup
