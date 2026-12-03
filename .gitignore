@@ -11,6 +11,7 @@ env/
 # User accounts and conversation data
 data/*.json
 data/.*.tmp
+exports/
 
 # Test and editor files
 .pytest_cache/

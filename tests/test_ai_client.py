@@ -64,7 +64,13 @@ class AssistantClientTests(unittest.TestCase):
                 azure_openai_api_version="2024-10-21",
             )
         )
-        history = [{"role": "user", "content": "Earlier question"}]
+        history = [
+            {
+                "role": "user",
+                "content": "Earlier question",
+                "timestamp": "2026-12-03T11:00:00+00:00",
+            }
+        ]
 
         answer = client.ask("Follow-up", history)
 
@@ -83,7 +89,7 @@ class AssistantClientTests(unittest.TestCase):
                     "role": "system",
                     "content": "You are a helpful, clear, and friendly AI assistant.",
                 },
-                *history,
+                {"role": "user", "content": "Earlier question"},
                 {"role": "user", "content": "Follow-up"},
             ],
         )

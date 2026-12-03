@@ -98,12 +98,17 @@ def _session_menu(username: str, store: JsonStore, assistant: AssistantClient) -
     """Show actions available after login; return True when asked to quit."""
 
     while True:
-        print("\n[A]sk the assistant  [H]istory  [D]elete history  [L]ogout  [Q]uit")
+        print(
+            "\n[A]sk the assistant  [H]istory  [E] Export History  "
+            "[D]elete history  [L]ogout  [Q]uit"
+        )
         choice = input("Choose an option: ").strip().lower()
         if choice in {"a", "ask"}:
             _chat(username, store, assistant)
         elif choice in {"h", "history"}:
             _show_history(username, store)
+        elif choice in {"e", "export history"}:
+            _export_history(username, store)
         elif choice in {"d", "delete history"}:
             _clear_history(username, store)
         elif choice in {"l", "logout"}:
@@ -113,6 +118,17 @@ def _session_menu(username: str, store: JsonStore, assistant: AssistantClient) -
             return True
         else:
             print("Please choose one of the displayed options.")
+
+
+def _export_history(username: str, store: JsonStore) -> None:
+    """Export the logged-in account's chat history and report its location."""
+
+    try:
+        export_path = store.export_history(username)
+    except StorageError as error:
+        print(f"Could not export chat history: {error}")
+        return
+    print(f"Chat history exported to: {export_path}")
 
 
 def _clear_history(username: str, store: JsonStore) -> None:

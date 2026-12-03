@@ -48,7 +48,10 @@ class AssistantClient:
 
         messages = [
             {"role": "system", "content": self.settings.system_prompt},
-            *history[-20:],
+            *[
+                {"role": message["role"], "content": message["content"]}
+                for message in history[-20:]
+            ],
             {"role": "user", "content": prompt},
         ]
 

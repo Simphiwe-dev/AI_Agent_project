@@ -17,7 +17,12 @@ class CliTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary_directory = tempfile.TemporaryDirectory()
         data_dir = Path(self.temporary_directory.name)
-        self.store = JsonStore(data_dir / "users.json", data_dir / "chats.json")
+        self.exports_dir = data_dir / "exports"
+        self.store = JsonStore(
+            data_dir / "users.json",
+            data_dir / "chats.json",
+            self.exports_dir,
+        )
         self.store.initialize()
         self.auth = AuthService(self.store)
         self.auth.register("test_user", "1234")
@@ -49,11 +54,11 @@ class CliTests(unittest.TestCase):
         getpass_mock.assert_called_once()
         self.assertEqual(self.store.load_history("test_user"), [])
         self.assertEqual(
-            self.store.load_history("another_user"),
             [
-                {"role": "user", "content": "Their question"},
-                {"role": "assistant", "content": "Their answer"},
+                message["content"]
+                for message in self.store.load_history("another_user")
             ],
+            ["Their question", "Their answer"],
         )
         self.assertIn("Chat history deleted.", output.getvalue())
         self.assertIn("Logged out.", output.getvalue())
@@ -66,11 +71,11 @@ class CliTests(unittest.TestCase):
 
         input_mock.assert_called_once()
         self.assertEqual(
-            self.store.load_history("test_user"),
             [
-                {"role": "user", "content": "My question"},
-                {"role": "assistant", "content": "An answer"},
+                message["content"]
+                for message in self.store.load_history("test_user")
             ],
+            ["My question", "An answer"],
         )
         self.assertIn("History was not deleted.", output.getvalue())
 
@@ -136,23 +141,46 @@ class CliTests(unittest.TestCase):
 
         self.assertEqual(input_mock.call_count, 9)
         getpass_mock.assert_called_once()
-        assistant.ask.assert_called_once_with(
-            "What is 2 + 2?",
+        assistant.ask.assert_called_once()
+        self.assertEqual(
             [
-                {"role": "user", "content": "My question"},
-                {"role": "assistant", "content": "An answer"},
+                message["content"]
+                for message in assistant.ask.call_args.args[1]
             ],
+            ["My question", "An answer"],
         )
         self.assertEqual(
-            self.store.load_history("test_user")[-2:],
             [
-                {"role": "user", "content": "What is 2 + 2?"},
-                {"role": "assistant", "content": "4"},
+                message["content"]
+                for message in self.store.load_history("test_user")[-2:]
             ],
+            ["What is 2 + 2?", "4"],
         )
         self.assertIn("Chat commands: /help, /history, /clear, /back", output.getvalue())
         self.assertIn("Assistant: 4", output.getvalue())
         self.assertIn("What is 2 + 2?", output.getvalue())
+
+    @patch(
+        "builtins.input",
+        side_effect=["l", "test_user", "e", "l", "q"],
+    )
+    @patch("assistant_app.cli.getpass", return_value="1234")
+    def test_export_history_menu_writes_file_and_reports_path(
+        self,
+        getpass_mock: Mock,
+        input_mock: Mock,
+    ) -> None:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            run_cli(self.store, self.auth, assistant=Mock(spec=AssistantClient))
+
+        export_path = self.exports_dir / "test_user_history.txt"
+        self.assertTrue(export_path.is_file())
+        self.assertIn("My question", export_path.read_text(encoding="utf-8"))
+        self.assertIn(str(export_path), output.getvalue())
+        self.assertIn("[E] Export History", output.getvalue())
+        getpass_mock.assert_called_once()
+        self.assertEqual(input_mock.call_count, 5)
 
     @patch("builtins.input", side_effect=["/clear", "y", "/back"])
     def test_clear_chat_command_confirms_before_deleting_history(

@@ -3,6 +3,7 @@
 import json
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 from assistant_app.storage import JsonStore, StorageError
@@ -14,7 +15,12 @@ class JsonStoreTests(unittest.TestCase):
         data_dir = Path(self.temporary_directory.name)
         self.users_file = data_dir / "users.json"
         self.conversations_file = data_dir / "conversations.json"
-        self.store = JsonStore(self.users_file, self.conversations_file)
+        self.exports_dir = data_dir / "exports"
+        self.store = JsonStore(
+            self.users_file,
+            self.conversations_file,
+            self.exports_dir,
+        )
         self.store.initialize()
 
     def tearDown(self) -> None:
@@ -24,12 +30,42 @@ class JsonStoreTests(unittest.TestCase):
         self.store.append_exchange("test_user", "Hello", "Hi there!")
 
         self.assertEqual(
-            self.store.load_history("test_user"),
-            [
-                {"role": "user", "content": "Hello"},
-                {"role": "assistant", "content": "Hi there!"},
-            ],
+            [message["content"] for message in self.store.load_history("test_user")],
+            ["Hello", "Hi there!"],
         )
+        history = self.store.load_history("test_user")
+        self.assertTrue(
+            all(message["timestamp"] == history[0]["timestamp"] for message in history)
+        )
+        datetime.fromisoformat(history[0]["timestamp"])
+
+    def test_export_creates_text_file_with_timestamps_and_legacy_fallback(self) -> None:
+        self.conversations_file.write_text(
+            json.dumps(
+                {
+                    "test_user": [
+                        {"role": "user", "content": "Old question"},
+                        {"role": "assistant", "content": "Old answer"},
+                    ]
+                }
+            ),
+            encoding="utf-8",
+        )
+        self.store.append_exchange("test_user", "New question", "New answer")
+
+        export_path = self.store.export_history("test_user")
+        exported_text = export_path.read_text(encoding="utf-8")
+
+        self.assertEqual(export_path, self.exports_dir / "test_user_history.txt")
+        self.assertTrue(self.exports_dir.is_dir())
+        self.assertIn("Exported at:", exported_text)
+        self.assertIn("[Timestamp unavailable] You:", exported_text)
+        self.assertIn("[Timestamp unavailable] Assistant:", exported_text)
+        self.assertIn("New question", exported_text)
+        self.assertIn("New answer", exported_text)
+        new_timestamp = self.store.load_history("test_user")[-2]["timestamp"]
+        self.assertIn(f"[{new_timestamp}] You:", exported_text)
+        datetime.fromisoformat(new_timestamp)
 
     def test_history_persists_after_creating_a_new_store(self) -> None:
         self.store.append_exchange("test_user", "Hello", "Hi there!")
@@ -37,11 +73,11 @@ class JsonStoreTests(unittest.TestCase):
         reopened_store.initialize()
 
         self.assertEqual(
-            reopened_store.load_history("test_user"),
             [
-                {"role": "user", "content": "Hello"},
-                {"role": "assistant", "content": "Hi there!"},
+                message["content"]
+                for message in reopened_store.load_history("test_user")
             ],
+            ["Hello", "Hi there!"],
         )
 
     def test_append_rejects_invalid_existing_history_without_overwriting_it(self) -> None:
@@ -73,11 +109,11 @@ class JsonStoreTests(unittest.TestCase):
 
         self.assertEqual(self.store.load_history("test_user"), [])
         self.assertEqual(
-            self.store.load_history("another_user"),
             [
-                {"role": "user", "content": "Hey"},
-                {"role": "assistant", "content": "Hello!"},
+                message["content"]
+                for message in self.store.load_history("another_user")
             ],
+            ["Hey", "Hello!"],
         )
 
     def test_corrupt_json_is_reported_instead_of_overwritten(self) -> None:

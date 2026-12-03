@@ -3,6 +3,7 @@
 import json
 import os
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -20,10 +21,12 @@ class JsonStore:
         self,
         users_file: Path | None = None,
         conversations_file: Path | None = None,
+        exports_dir: Path | None = None,
     ) -> None:
         data_dir = PROJECT_ROOT / "data"
         self.users_file = users_file or data_dir / "users.json"
         self.conversations_file = conversations_file or data_dir / "conversations.json"
+        self.exports_dir = exports_dir or PROJECT_ROOT / "exports"
 
     def initialize(self) -> None:
         """Create empty data files the first time the app is run."""
@@ -71,14 +74,49 @@ class JsonStore:
 
         history = self._validate_history(username, conversations.get(username, []))
 
+        timestamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
         history.extend(
             [
-                {"role": "user", "content": prompt},
-                {"role": "assistant", "content": reply},
+                {"role": "user", "content": prompt, "timestamp": timestamp},
+                {"role": "assistant", "content": reply, "timestamp": timestamp},
             ]
         )
         conversations[username] = history
         self._write_json(self.conversations_file, conversations)
+
+    def export_history(self, username: str) -> Path:
+        """Export one account's conversation history as a timestamped text file."""
+
+        if "/" in username or "\\" in username:
+            raise StorageError("Account username cannot be used in an export filename.")
+
+        history = self.load_history(username)
+        exported_at = datetime.now(timezone.utc)
+        export_path = self.exports_dir / f"{username}_history.txt"
+        lines = [
+            f"Chat history for {username}",
+            f"Exported at: {exported_at.isoformat(timespec='seconds')}",
+            "",
+        ]
+        for message in history:
+            speaker = "You" if message["role"] == "user" else "Assistant"
+            timestamp = message.get("timestamp", "Timestamp unavailable")
+            lines.extend(
+                [
+                    f"[{timestamp}] {speaker}:",
+                    message["content"],
+                    "",
+                ]
+            )
+
+        try:
+            self.exports_dir.mkdir(parents=True, exist_ok=True)
+            export_path.write_text("\n".join(lines), encoding="utf-8")
+        except (OSError, UnicodeError) as error:
+            raise StorageError(
+                f"Could not export chat history to {export_path}: {error}"
+            ) from error
+        return export_path
 
     def clear_history(self, username: str) -> None:
         """Delete one account's history without changing any other account's data."""
@@ -104,6 +142,10 @@ class JsonStore:
             and isinstance(message.get("role"), str)
             and message["role"] in valid_roles
             and isinstance(message.get("content"), str)
+            and (
+                "timestamp" not in message
+                or isinstance(message["timestamp"], str)
+            )
             for message in history
         ):
             raise StorageError(f"Chat history for '{username}' is invalid.")

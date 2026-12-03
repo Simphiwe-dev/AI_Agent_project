@@ -6,8 +6,9 @@ A beginner-friendly terminal assistant with PIN-based accounts, local JSON chat 
 
 - Create an account and log in with a username and 4-12 digit PIN.
 - PINs are salted and hashed; they are never saved as plain text.
-- View or delete your own saved chat history, log out, or quit.
+- View, export, or delete your own saved chat history, log out, or quit.
 - Save accounts and conversations in JSON files under `data/`.
+- Export chat history to a timestamped TXT file under `exports/`.
 - Keep recent conversation context when asking the AI a follow-up question.
 - Connect to Azure OpenAI with settings stored in a local `.env` file.
 
@@ -80,10 +81,10 @@ Never commit or share the API key. The `.env` file is listed in `.gitignore`.
 1. Choose **Create account** and provide a username plus a 4-12 digit PIN.
 2. Log in using that username and PIN. You can retry up to three times before returning to the main menu.
 3. Choose **Ask the assistant** and enter a prompt. In chat, use `/help` to list commands, `/history` to view recent messages, `/clear` to delete your history after confirmation, and `/back` to return to the session menu.
-4. Choose **History** to view saved messages, or **Delete history** to remove your saved messages after confirmation.
+4. Choose **History** to view saved messages, **Export history** to write a TXT copy under `exports/`, or **Delete history** to remove your saved messages after confirmation.
 5. Choose **Logout** to end the session, or **Quit** to exit.
 
-The app creates `data/users.json` and `data/conversations.json` automatically. These local files are ignored by Git.
+The app creates `data/users.json`, `data/conversations.json`, and the `exports/` folder automatically as needed. These local files are ignored by Git. New chat messages include UTC timestamps; existing messages without recorded timestamps are labeled **Timestamp unavailable** in exports.
 
 ## Run the tests
 
@@ -98,5 +99,6 @@ Provider tests mock the Azure client; they do not make a live Azure request. To 
 
 - Account PINs are stored as PBKDF2-HMAC-SHA256 hashes with random per-account salts.
 - Chat history is stored locally as readable JSON. Do not use this app for sensitive conversations on a shared device.
+- Exported TXT files are also stored locally in readable form under `exports/`.
 - Prompts and recent chat context are sent to the Azure OpenAI deployment configured in `.env`.
 - This starter app does not provide rate limiting, account recovery, or encryption of chat-history files.
