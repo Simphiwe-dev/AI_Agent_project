@@ -22,17 +22,21 @@ class JsonStore:
         users_file: Path | None = None,
         conversations_file: Path | None = None,
         exports_dir: Path | None = None,
+        preferences_file: Path | None = None,
     ) -> None:
         data_dir = PROJECT_ROOT / "data"
         self.users_file = users_file or data_dir / "users.json"
         self.conversations_file = conversations_file or data_dir / "conversations.json"
         self.exports_dir = exports_dir or PROJECT_ROOT / "exports"
+        preferences_dir = users_file.parent if users_file else data_dir
+        self.preferences_file = preferences_file or preferences_dir / "preferences.json"
 
     def initialize(self) -> None:
         """Create empty data files the first time the app is run."""
 
         self._ensure_file(self.users_file, [])
         self._ensure_file(self.conversations_file, {})
+        self._ensure_file(self.preferences_file, {})
 
     def load_users(self) -> list[dict[str, Any]]:
         """Return saved accounts, checking that the top-level JSON is a list."""
@@ -52,6 +56,26 @@ class JsonStore:
         """Save the complete account list."""
 
         self._write_json(self.users_file, users)
+
+    def load_theme_preference(self, username: str) -> str:
+        """Return a user's saved theme preference, defaulting to light mode."""
+
+        preferences = self._validate_theme_preferences(
+            self._read_json(self.preferences_file)
+        )
+        return preferences.get(username, "light")
+
+    def save_theme_preference(self, username: str, theme: str) -> None:
+        """Persist a user's light or dark theme preference."""
+
+        if not isinstance(theme, str) or theme not in {"light", "dark"}:
+            raise StorageError(f"Unsupported theme preference: {theme!r}.")
+
+        preferences = self._validate_theme_preferences(
+            self._read_json(self.preferences_file)
+        )
+        preferences[username] = theme
+        self._write_json(self.preferences_file, preferences)
 
     def load_history(self, username: str) -> list[dict[str, str]]:
         """Return the messages saved for one account."""
@@ -150,6 +174,19 @@ class JsonStore:
         ):
             raise StorageError(f"Chat history for '{username}' is invalid.")
         return history
+
+    @staticmethod
+    def _validate_theme_preferences(data: Any) -> dict[str, str]:
+        """Validate the local username-to-theme preference mapping."""
+
+        if not isinstance(data, dict) or not all(
+            isinstance(username, str)
+            and isinstance(theme, str)
+            and theme in {"light", "dark"}
+            for username, theme in data.items()
+        ):
+            raise StorageError("Local theme preferences are invalid.")
+        return data
 
     def _ensure_file(self, path: Path, default: Any) -> None:
         """Create a JSON file only when it does not already exist."""

@@ -22,25 +22,58 @@ _MUTED = "#718096"
 _ERROR = "#B42318"
 
 
-def _message_bubble(message: dict[str, str]) -> ft.Row:
+def _theme_colors(dark_mode: bool) -> dict[str, str]:
+    if dark_mode:
+        return {
+            "page": "#101827",
+            "surface": "#1A2638",
+            "input": "#111B2E",
+            "text": "#E7EDF6",
+            "muted": "#A0AEC0",
+            "user_bubble": "#203B61",
+            "assistant_bubble": "#263449",
+        }
+    return {
+        "page": _PAGE_BG,
+        "surface": "#FFFFFF",
+        "input": "#F8FAFC",
+        "text": _TEXT,
+        "muted": _MUTED,
+        "user_bubble": "#E9F0FF",
+        "assistant_bubble": "#EEF2F7",
+    }
+
+
+def _message_bubble(message: dict[str, str], dark_mode: bool = False) -> ft.Row:
     is_user = message["role"] == "user"
     speaker = "You" if is_user else "Assistant"
     timestamp = message.get("timestamp", "")
+    colors = _theme_colors(dark_mode)
     bubble = ft.Container(
         max_width=680,
         padding=16,
-        bgcolor="#E9F0FF" if is_user else "#FFFFFF",
+        bgcolor=colors["user_bubble"] if is_user else colors["assistant_bubble"],
         border_radius=16,
         content=ft.Column(
             controls=[
                 ft.Row(
                     controls=[
-                        ft.Text(speaker, size=13, weight=ft.FontWeight.BOLD, color=_TEXT),
-                        ft.Text(timestamp, size=11, color=_MUTED),
+                        ft.Text(
+                            speaker,
+                            size=13,
+                            weight=ft.FontWeight.BOLD,
+                            color=colors["text"],
+                        ),
+                        ft.Text(timestamp, size=11, color=colors["muted"]),
                     ],
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 ),
-                ft.Text(message["content"], size=14, color=_TEXT, selectable=True),
+                ft.Text(
+                    message["content"],
+                    size=14,
+                    color=colors["text"],
+                    selectable=True,
+                ),
             ],
             spacing=8,
             tight=True,
@@ -60,12 +93,14 @@ def build_gui(
 ) -> None:
     """Build the GUI using the existing authentication, storage, and AI services."""
 
-    page.title = "Foundry Assistant"
+    page.title = "Simphiwe AI Assistant"
     page.theme_mode = ft.ThemeMode.LIGHT
     page.bgcolor = _PAGE_BG
     page.padding = 0
 
     def show_login() -> None:
+        page.theme_mode = ft.ThemeMode.LIGHT
+        page.bgcolor = _PAGE_BG
         registration_mode = False
         username_field = ft.TextField(
             label="Username",
@@ -207,7 +242,7 @@ def build_gui(
                 alignment=ft.MainAxisAlignment.CENTER,
                 controls=[
                     ft.Icon(ft.Icons.AUTO_AWESOME, color="#91B4FF", size=42),
-                    ft.Text("Foundry Assistant", size=34, weight=ft.FontWeight.BOLD, color="#FFFFFF"),
+                    ft.Text("Simphiwe AI Assistant", size=34, weight=ft.FontWeight.BOLD, color="#FFFFFF"),
                     ft.Text(
                         "A calm space for thoughtful conversations.",
                         size=16,
@@ -236,11 +271,28 @@ def build_gui(
         page.update()
 
     def show_workspace(username: str, selected: str = "chat") -> None:
-        status = ft.Text("", size=12, color=_MUTED, selectable=True)
+        try:
+            theme_preference = store.load_theme_preference(username)
+            theme_error = ""
+        except StorageError as error:
+            theme_preference = "light"
+            theme_error = f"Could not load theme preference: {error}"
+
+        dark_mode = theme_preference == "dark"
+        colors = _theme_colors(dark_mode)
+        page.theme_mode = ft.ThemeMode.DARK if dark_mode else ft.ThemeMode.LIGHT
+        page.bgcolor = colors["page"]
+        sending = False
+        status = ft.Text(
+            theme_error,
+            size=12,
+            color=_ERROR if theme_error else "#AAB6C8",
+            selectable=True,
+        )
 
         def set_status(value: str, is_error: bool = False) -> None:
             status.value = value
-            status.color = _ERROR if is_error else _MUTED
+            status.color = _ERROR if is_error else "#AAB6C8"
             page.update()
 
         def export_history(_: object) -> None:
@@ -253,6 +305,19 @@ def build_gui(
 
         def logout(_: object) -> None:
             show_login()
+
+        def toggle_theme(_: object) -> None:
+            if sending:
+                set_status("Wait for the current response before changing themes.")
+                return
+
+            next_theme = "light" if dark_mode else "dark"
+            try:
+                store.save_theme_preference(username, next_theme)
+            except StorageError as error:
+                set_status(f"Could not save theme preference: {error}", is_error=True)
+                return
+            show_workspace(username, selected)
 
         def nav_button(
             label: str,
@@ -278,7 +343,7 @@ def build_gui(
                         controls=[
                             ft.Icon(ft.Icons.AUTO_AWESOME, color="#91B4FF", size=24),
                             ft.Text(
-                                "Foundry Assistant",
+                                "Simphiwe AI Assistant",
                                 size=17,
                                 weight=ft.FontWeight.BOLD,
                                 color="#FFFFFF",
@@ -297,6 +362,14 @@ def build_gui(
                         bgcolor="#263653",
                         color="#FFFFFF",
                         on_click=export_history,
+                    ),
+                    ft.Button(
+                        content="Light mode" if dark_mode else "Dark mode",
+                        icon=ft.Icons.LIGHT_MODE if dark_mode else ft.Icons.DARK_MODE,
+                        width=220,
+                        bgcolor="#263653",
+                        color="#FFFFFF",
+                        on_click=toggle_theme,
                     ),
                     ft.Container(expand=True),
                     status,
@@ -320,12 +393,12 @@ def build_gui(
             try:
                 history = store.load_history(username)
                 history_controls = (
-                    [_message_bubble(message) for message in history]
+                    [_message_bubble(message, dark_mode) for message in history]
                     if history
                     else [
                         ft.Text(
                             "No conversations yet. Start a chat to see it here.",
-                            color=_MUTED,
+                            color=colors["muted"],
                         )
                     ]
                 )
@@ -334,13 +407,21 @@ def build_gui(
             content = ft.Column(
                 expand=True,
                 controls=[
-                    ft.Text("Conversation history", size=26, weight=ft.FontWeight.BOLD, color=_TEXT),
-                    ft.Text("Your saved messages, newest at the bottom.", color=_MUTED),
+                    ft.Text(
+                        "Conversation history",
+                        size=26,
+                        weight=ft.FontWeight.BOLD,
+                        color=colors["text"],
+                    ),
+                    ft.Text(
+                        "Your saved messages, newest at the bottom.",
+                        color=colors["muted"],
+                    ),
                     ft.Container(height=8),
                     ft.Container(
                         expand=True,
                         padding=18,
-                        bgcolor="#FFFFFF",
+                        bgcolor=colors["surface"],
                         border_radius=18,
                         content=ft.ListView(
                             expand=True,
@@ -354,7 +435,9 @@ def build_gui(
         else:
             try:
                 initial_history = store.load_history(username)
-                message_controls = [_message_bubble(message) for message in initial_history]
+                message_controls = [
+                    _message_bubble(message, dark_mode) for message in initial_history
+                ]
             except StorageError as error:
                 message_controls = []
                 set_status(f"Could not load history: {error}", is_error=True)
@@ -366,14 +449,18 @@ def build_gui(
                             controls=[
                                 ft.Icon(ft.Icons.AUTO_AWESOME, color=_BLUE, size=30),
                                 ft.Text(
-                                    "Start a new conversation",
+                                    f"👋 Welcome {username}",
                                     size=20,
                                     weight=ft.FontWeight.BOLD,
-                                    color=_TEXT,
+                                    color=colors["text"],
                                 ),
                                 ft.Text(
-                                    "Ask a question below and your conversation will appear here.",
-                                    color=_MUTED,
+                                    "Start a new conversation with your AI assistant.",
+                                    color=colors["muted"],
+                                ),
+                                ft.Text(
+                                    "Ask coding, learning, or productivity questions.",
+                                    color=colors["muted"],
                                 ),
                             ],
                             horizontal_alignment=ft.CrossAxisAlignment.CENTER,
@@ -386,7 +473,7 @@ def build_gui(
                 expand=True,
                 spacing=12,
                 padding=18,
-                auto_scroll=True,
+                auto_scroll=False,
                 controls=message_controls,
             )
             chat_input = ft.TextField(
@@ -399,7 +486,7 @@ def build_gui(
                 expand=True,
                 border_radius=12,
                 filled=True,
-                bgcolor="#FFFFFF",
+                bgcolor=colors["input"],
             )
             send_button = ft.Button(
                 content="Send",
@@ -407,7 +494,8 @@ def build_gui(
                 bgcolor=_BLUE,
                 color="#FFFFFF",
             )
-            sending = False
+            async def scroll_chat_to_latest() -> None:
+                await chat_list.scroll_to(offset=-1, duration=250)
 
             async def send_message(_: object | None = None) -> None:
                 nonlocal sending
@@ -420,9 +508,13 @@ def build_gui(
                 chat_input.disabled = True
                 send_button.disabled = True
                 chat_list.controls.append(
-                    _message_bubble({"role": "user", "content": prompt})
+                    _message_bubble(
+                        {"role": "user", "content": prompt},
+                        dark_mode,
+                    )
                 )
                 set_status("Thinking...")
+                await scroll_chat_to_latest()
                 try:
                     history = store.load_history(username)
                     reply = await asyncio.to_thread(assistant.ask, prompt, history)
@@ -435,9 +527,15 @@ def build_gui(
                 ) as error:
                     set_status(f"Could not complete the request: {error}", is_error=True)
                 else:
-                    chat_list.controls[-1] = _message_bubble(saved_exchange[0])
-                    chat_list.controls.append(_message_bubble(saved_exchange[1]))
+                    chat_list.controls[-1] = _message_bubble(
+                        saved_exchange[0],
+                        dark_mode,
+                    )
+                    chat_list.controls.append(
+                        _message_bubble(saved_exchange[1], dark_mode)
+                    )
                     set_status("Response received.")
+                    await scroll_chat_to_latest()
                 finally:
                     sending = False
                     chat_input.disabled = False
@@ -449,15 +547,20 @@ def build_gui(
             content = ft.Column(
                 expand=True,
                 controls=[
-                    ft.Text("Your assistant", size=26, weight=ft.FontWeight.BOLD, color=_TEXT),
+                    ft.Text(
+                        "Your assistant",
+                        size=26,
+                        weight=ft.FontWeight.BOLD,
+                        color=colors["text"],
+                    ),
                     ft.Text(
                         "A helpful, clear, and friendly AI assistant.",
-                        color=_MUTED,
+                        color=colors["muted"],
                     ),
                     ft.Container(height=8),
                     ft.Container(
                         expand=True,
-                        bgcolor="#FFFFFF",
+                        bgcolor=colors["surface"],
                         border_radius=18,
                         content=chat_list,
                     ),
@@ -478,6 +581,7 @@ def build_gui(
                     ft.Container(
                         expand=True,
                         padding=28,
+                        bgcolor=colors["page"],
                         content=content,
                     ),
                 ],

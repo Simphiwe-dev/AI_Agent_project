@@ -116,6 +116,29 @@ class JsonStoreTests(unittest.TestCase):
             ["Hey", "Hello!"],
         )
 
+    def test_theme_preferences_default_to_light_and_persist_per_user(self) -> None:
+        self.assertEqual(self.store.load_theme_preference("test_user"), "light")
+
+        self.store.save_theme_preference("test_user", "dark")
+        self.store.save_theme_preference("another_user", "light")
+        reopened_store = JsonStore(self.users_file, self.conversations_file)
+        reopened_store.initialize()
+
+        self.assertEqual(reopened_store.load_theme_preference("test_user"), "dark")
+        self.assertEqual(reopened_store.load_theme_preference("another_user"), "light")
+
+    def test_invalid_theme_preference_is_rejected_without_overwriting_data(self) -> None:
+        self.store.save_theme_preference("test_user", "dark")
+        original_data = self.store.preferences_file.read_text(encoding="utf-8")
+
+        with self.assertRaises(StorageError):
+            self.store.save_theme_preference("test_user", "sepia")
+
+        self.assertEqual(
+            self.store.preferences_file.read_text(encoding="utf-8"),
+            original_data,
+        )
+
     def test_corrupt_json_is_reported_instead_of_overwritten(self) -> None:
         self.users_file.write_text("{not valid json", encoding="utf-8")
 

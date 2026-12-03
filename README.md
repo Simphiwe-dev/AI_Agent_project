@@ -8,6 +8,7 @@ A beginner-friendly terminal and desktop assistant with PIN-based accounts, loca
 - PINs are salted and hashed; they are never saved as plain text.
 - View, export, or delete your own saved chat history, log out, or quit.
 - Use a modern Flet desktop interface for login, chat, history, and export.
+- Toggle between light and dark themes; each account's preference is saved locally.
 - Save accounts and conversations in JSON files under `data/`.
 - Export chat history to a timestamped TXT file under `exports/`.
 - Keep recent conversation context when asking the AI a follow-up question.
