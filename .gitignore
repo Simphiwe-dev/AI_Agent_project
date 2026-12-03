@@ -1,0 +1,19 @@
+# Python bytecode and virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Local configuration and secrets
+.env
+
+# User accounts and conversation data
+data/*.json
+data/.*.tmp
+
+# Test and editor files
+.pytest_cache/
+.coverage
+.vscode/
+.idea/
