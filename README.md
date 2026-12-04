@@ -1,18 +1,45 @@
 # Python AI Assistant
 
-A beginner-friendly terminal and desktop assistant with PIN-based accounts, local JSON chat history, and an Azure OpenAI model deployed through Azure AI Foundry.
+A desktop AI assistant built with Python and Flet, connected to an Azure OpenAI model deployed through Azure AI Foundry. The project combines a polished chat interface with PIN-based accounts, locally stored conversations, and practical history and export tools.
+
+## Screenshots
+
+### Login Screen
+<img src="screenshots/login-screen.png" width="900">
+
+### Chat Workspace
+<img src="screenshots/chat-screen.png" width="900">
 
 ## Features
 
-- Create an account and log in with a username and 4-12 digit PIN.
-- PINs are salted and hashed; they are never saved as plain text.
-- View, export, or delete your own saved chat history, log out, or quit.
-- Use a modern Flet desktop interface for login, chat, history, and export.
-- Toggle between light and dark themes; each account's preference is saved locally.
-- Save accounts and conversations in JSON files under `data/`.
-- Export chat history to a timestamped TXT file under `exports/`.
-- Keep recent conversation context when asking the AI a follow-up question.
-- Connect to Azure OpenAI with settings stored in a local `.env` file.
+- **Azure AI Foundry integration:** Send prompts to an Azure OpenAI deployment configured through environment settings.
+- **Flet desktop GUI:** Use the graphical interface for account access, chat, conversation history, and exports. A terminal interface is also available.
+- **PIN authentication:** Create an account and sign in with a username and 4-12 digit PIN. PINs are salted and hashed, never stored as plain text.
+- **Chat history:** Save conversations locally in JSON, review or delete history, and keep recent context for follow-up questions.
+- **Export history:** Export saved conversations to timestamped TXT files.
+- **Dark/light theme support:** Switch themes, with each account's preference saved locally.
+- **Unit testing:** Run the built-in `unittest` suite for core application behavior.
+
+## Technologies Used
+
+- **Python 3.10+** for application logic and services
+- **Flet** for the desktop user interface
+- **Azure AI Foundry and Azure OpenAI** for AI responses
+- **OpenAI Python SDK** for Azure OpenAI API access
+- **python-dotenv** for local environment configuration
+- **JSON** for local account preferences and conversation storage
+- **unittest** for automated tests
+
+## What I Learned
+
+Building this project gave me hands-on experience with:
+
+- **Python development:** Organizing an application into reusable modules and working with configuration, storage, and service layers.
+- **Azure AI Foundry:** Connecting an application to an Azure OpenAI deployment and managing endpoint and deployment settings.
+- **Flet GUI development:** Creating a desktop experience with account flows, chat, history, and theme controls.
+- **Git and GitHub:** Tracking project changes and maintaining a portfolio-ready repository.
+- **GitHub Copilot Agent:** Using an AI coding agent to assist with development and project workflows.
+- **Testing and debugging:** Writing and running unit tests, investigating issues, and validating application behavior.
 
 ## Requirements
 
