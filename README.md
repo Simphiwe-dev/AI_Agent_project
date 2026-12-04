@@ -1,14 +1,35 @@
 # Python AI Assistant
 
-A desktop AI assistant built with Python and Flet, connected to an Azure OpenAI model deployed through Azure AI Foundry. The project combines a polished chat interface with PIN-based accounts, locally stored conversations, and practical history and export tools.
+Python AI Assistant is a desktop assistant built with Python and Flet. It uses an Azure OpenAI model deployed through Azure AI Foundry to power conversational chat, with PIN-based accounts, local conversation history, and export tools.
+
+## Quick Start
+
+Requires Python 3.10+ and an Azure OpenAI deployment. From the project root, run these commands in PowerShell:
+
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Add your Azure OpenAI endpoint, API key, and deployment name to `.env`, then launch the desktop app:
+
+```powershell
+python -m assistant_app.gui
+```
+
+See the setup sections below for macOS/Linux instructions and additional configuration details.
 
 ## Screenshots
 
 ### Login Screen
-<img src="screenshots/login-screen.png" width="900">
+
+<img src="screenshots/login-screen.png" alt="Sign-in screen for the Python AI Assistant desktop application" width="900">
 
 ### Chat Workspace
-<img src="screenshots/chat-screen.png" width="900">
+
+<img src="screenshots/chat-screen.png" alt="Chat workspace displaying a conversation in the Python AI Assistant" width="900">
 
 ## Features
 
@@ -29,6 +50,14 @@ A desktop AI assistant built with Python and Flet, connected to an Azure OpenAI 
 - **python-dotenv** for local environment configuration
 - **JSON** for local account preferences and conversation storage
 - **unittest** for automated tests
+
+## Technical Highlights
+
+- **PIN protection:** Store PINs as PBKDF2-HMAC-SHA256 hashes with random per-account salts rather than as plain text.
+- **Configurable Azure connection:** Load Azure OpenAI settings from `.env`, while allowing process environment variables to take precedence.
+- **Resilient API calls:** Retry failed Azure OpenAI requests up to two times and log diagnostic details when a request ultimately returns HTTP 429.
+- **Local persistence and exports:** Store accounts and conversations in JSON files and write chat exports as timestamped TXT files.
+- **Testable integration:** Mock the Azure client in provider tests so they can run without making live Azure requests.
 
 ## What I Learned
 
