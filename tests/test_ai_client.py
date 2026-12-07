@@ -1,7 +1,8 @@
 """Tests for AI provider configuration and response handling."""
 
+import asyncio
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import httpx
 from openai import RateLimitError
@@ -112,6 +113,85 @@ class AssistantClientTests(unittest.TestCase):
 
         with self.assertRaises(AIServiceError):
             client.ask("Hello", [])
+
+    @patch("assistant_app.ai_client.AsyncAzureOpenAI")
+    def test_stream_yields_text_chunks_and_uses_azure_deployment(
+        self,
+        async_azure_openai_mock: Mock,
+    ) -> None:
+        azure_client = async_azure_openai_mock.return_value
+        azure_client.__aenter__.return_value = azure_client
+
+        async def chunks():
+            yield Mock(choices=[Mock(delta=Mock(content="Hello"))])
+            yield Mock(choices=[Mock(delta=Mock(content=" there!"))])
+
+        completion = AsyncMock(return_value=chunks())
+        azure_client.chat.completions.create = completion
+        client = AssistantClient(
+            Settings(
+                azure_openai_endpoint="https://example.openai.azure.com/",
+                azure_openai_api_key="test-key",
+                azure_openai_deployment="assistant-deployment",
+                azure_openai_api_version="2024-10-21",
+            )
+        )
+
+        async def collect_chunks() -> list[str]:
+            return [
+                chunk
+                async for chunk in client.stream(
+                    "Follow-up",
+                    [{"role": "user", "content": "Earlier question"}],
+                )
+            ]
+
+        self.assertEqual(asyncio.run(collect_chunks()), ["Hello", " there!"])
+        async_azure_openai_mock.assert_called_once_with(
+            azure_endpoint="https://example.openai.azure.com/",
+            api_key="test-key",
+            api_version="2024-10-21",
+            azure_deployment="assistant-deployment",
+            max_retries=2,
+        )
+        completion.assert_awaited_once_with(
+            model="assistant-deployment",
+            messages=[
+                {
+                    "role": "system",
+                    "content": "You are a helpful, clear, and friendly AI assistant.",
+                },
+                {"role": "user", "content": "Earlier question"},
+                {"role": "user", "content": "Follow-up"},
+            ],
+            stream=True,
+        )
+
+    @patch("assistant_app.ai_client.AsyncAzureOpenAI")
+    def test_empty_streamed_provider_response_is_reported(
+        self,
+        async_azure_openai_mock: Mock,
+    ) -> None:
+        azure_client = async_azure_openai_mock.return_value
+        azure_client.__aenter__.return_value = azure_client
+
+        async def chunks():
+            yield Mock(choices=[Mock(delta=Mock(content=None))])
+
+        azure_client.chat.completions.create = AsyncMock(return_value=chunks())
+        client = AssistantClient(
+            Settings(
+                azure_openai_endpoint="https://example.openai.azure.com/",
+                azure_openai_api_key="test-key",
+                azure_openai_deployment="assistant-deployment",
+            )
+        )
+
+        async def collect_chunks() -> list[str]:
+            return [chunk async for chunk in client.stream("Hello", [])]
+
+        with self.assertRaises(AIServiceError):
+            asyncio.run(collect_chunks())
 
     @patch("assistant_app.ai_client.AzureOpenAI")
     def test_rate_limit_logs_response_details_and_retry_headers(

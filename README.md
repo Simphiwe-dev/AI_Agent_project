@@ -33,10 +33,11 @@ See the setup sections below for macOS/Linux instructions and additional configu
 
 ## Features
 
-- **Azure AI Foundry integration:** Send prompts to an Azure OpenAI deployment configured through environment settings.
-- **Flet desktop GUI:** Use the graphical interface for account access, chat, conversation history, and exports. A terminal interface is also available.
+- **Azure AI Foundry integration:** Send prompts to an Azure OpenAI deployment configured through environment settings; GUI responses stream into the chat as they arrive.
+- **Flet desktop GUI:** Use the graphical interface for account access, Markdown-formatted assistant chat, conversation history, and exports. A terminal interface is also available.
 - **PIN authentication:** Create an account and sign in with a username and 4-12 digit PIN. PINs are salted and hashed, never stored as plain text.
-- **Chat history:** Save conversations locally in JSON, review or delete history, and keep recent context for follow-up questions.
+- **Chat sessions and history:** Create, select, rename, delete, and export individual conversations; titles are generated from each chat's first message. Review and export all saved history. Session titles and messages are stored locally in `data/conversations.json`, with existing history kept readable.
+- **Document uploads:** Attach PDF, DOCX, and UTF-8 TXT files and ask questions about their extracted text. File contents are kept in memory for the active app session and are sent with questions, but are not added to saved chat history.
 - **Export history:** Export saved conversations to timestamped TXT files.
 - **Dark/light theme support:** Switch themes, with each account's preference saved locally.
 - **Unit testing:** Run the built-in `unittest` suite for core application behavior.
