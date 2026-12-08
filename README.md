@@ -31,6 +31,10 @@ See the setup sections below for macOS/Linux instructions and additional configu
 
 <img src="screenshots/chat-screen.png" alt="Chat workspace displaying a conversation in the Python AI Assistant" width="900">
 
+### Dark Chat Workspace
+
+<img src="screenshots/dark-chat-screen.png" alt="Dark-themed chat workspace in the Python AI Assistant" width="900">
+
 ## Features
 
 - **Azure AI Foundry integration:** Send prompts to an Azure OpenAI deployment configured through environment settings; GUI responses stream into the chat as they arrive.
