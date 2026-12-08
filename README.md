@@ -1,6 +1,53 @@
 # Python AI Assistant
 
-Python AI Assistant is a desktop assistant built with Python and Flet. It uses an Azure OpenAI model deployed through Azure AI Foundry to power conversational chat, with PIN-based accounts, local conversation history, and export tools.
+Python AI Assistant is a production-style AI desktop assistant built with Python and Flet, integrated with Azure AI Foundry and Azure OpenAI. It combines a polished desktop chat experience with streamed responses, PIN-protected accounts, persistent multi-conversation history, and document-aware assistance. Users can upload supported documents, ask for summaries, and continue with follow-up questions grounded in the uploaded content.
+
+## 🚀 Featured Capability: Document Intelligence
+
+The assistant can:
+
+- ✅ Upload PDF documents
+- ✅ Analyze document content
+- ✅ Generate summaries
+- ✅ Answer questions about uploaded files
+- ✅ Maintain conversation context
+- ✅ Use Azure AI Foundry for reasoning
+
+### 📄 File Upload and Document Analysis
+
+<img src="screenshots/file-upload-demo.png" width="1000" alt="AI assistant analyzing uploaded PDF documents">
+
+Example workflow:
+
+1. Upload a PDF, certificate, report, CV, or study material.
+2. Ask the assistant to summarize the content.
+3. Ask follow-up questions.
+4. Continue the conversation using the uploaded document as context.
+
+## Why This Project Matters
+
+For recruiters and hiring managers reviewing a junior developer portfolio, this project demonstrates the ability to bring cloud AI into a practical desktop application—not just experiment with a model. It connects a polished user experience to document processing, secure account access, and persistent multi-turn conversations, reflecting real-world software engineering concerns.
+
+- Desktop application development
+- Azure AI Foundry integration
+- Document intelligence
+- Authentication and security
+- Persistent conversation management
+- Real-world AI assistant capabilities
+
+## Screenshots
+
+### Secure Login
+
+<img src="screenshots/login-screen.png" width="1000" alt="Secure login screen">
+
+### Multi-Conversation Workspace
+
+<img src="screenshots/chat-screen.png" width="1000" alt="Multiple conversation AI workspace">
+
+### Dark Theme
+
+<img src="screenshots/dark-chat-screen.png" width="1000" alt="Dark-themed AI assistant workspace">
 
 ## Quick Start
 
@@ -20,29 +67,6 @@ python -m assistant_app.gui
 ```
 
 See the setup sections below for macOS/Linux instructions and additional configuration details.
-
-## Screenshots
-
-### Login Screen
-
-<img src="screenshots/login-screen.png" alt="Sign-in screen for the Python AI Assistant desktop application" width="900">
-
-### Chat Workspace
-
-<img src="screenshots/chat-screen.png" alt="Chat workspace displaying a conversation in the Python AI Assistant" width="900">
-
-### Dark Chat Workspace
-
-<img src="screenshots/dark-chat-screen.png" alt="Dark-themed chat workspace in the Python AI Assistant" width="900">
-
-## Latest Improvements
-
-- Streamed assistant replies in a responsive desktop chat workspace.
-- Create, switch between, rename, and delete conversations.
-- Upload PDF, DOCX, and UTF-8 TXT files to ask questions about their contents.
-- Browse conversation history and export conversations to TXT files.
-- Switch between dark and light themes, with the preference saved per account.
-- Sign in or create an account using a username and PIN.
 
 ## Features
 
@@ -67,22 +91,49 @@ See the setup sections below for macOS/Linux instructions and additional configu
 
 ## Technical Highlights
 
-- **PIN protection:** Store PINs as PBKDF2-HMAC-SHA256 hashes with random per-account salts rather than as plain text.
-- **Configurable Azure connection:** Load Azure OpenAI settings from `.env`, while allowing process environment variables to take precedence.
-- **Resilient API calls:** Retry failed Azure OpenAI requests up to two times and log diagnostic details when a request ultimately returns HTTP 429.
-- **Local persistence and exports:** Store accounts and conversations in JSON files and write chat exports as timestamped TXT files.
-- **Testable integration:** Mock the Azure client in provider tests so they can run without making live Azure requests.
+### Azure AI Integration
 
-## What I Learned
+- Azure AI Foundry
+- Azure OpenAI
+- Secure API configuration through environment variables
 
-Building this project gave me hands-on experience with:
+### Desktop Application Development
 
-- **Python development:** Organizing an application into reusable modules and working with configuration, storage, and service layers.
-- **Azure AI Foundry:** Connecting an application to an Azure OpenAI deployment and managing endpoint and deployment settings.
-- **Flet GUI development:** Creating a desktop experience with account flows, chat, history, and theme controls.
-- **Git and GitHub:** Tracking project changes and maintaining a portfolio-ready repository.
-- **GitHub Copilot Agent:** Using an AI coding agent to assist with development and project workflows.
-- **Testing and debugging:** Writing and running unit tests, investigating issues, and validating application behavior.
+- Flet GUI
+- Light and dark themes
+- Responsive desktop experience
+
+### AI Features
+
+- Multi-conversation chat
+- Conversation persistence
+- Document upload and analysis
+- Intelligent chat history
+- Export chat history
+
+### Security
+
+- PBKDF2-HMAC-SHA256 hashing for account PINs, with per-account salts
+- Secure environment-variable configuration
+- API keys excluded from source control
+
+### Quality
+
+- Unit testing
+- Mocked Azure provider tests
+- Error handling and validation
+
+## 🎓 Key Engineering Skills Demonstrated
+
+- Python application architecture
+- Azure AI Foundry integration
+- Desktop GUI development with Flet
+- Authentication and security practices
+- File processing and document intelligence
+- API integration and troubleshooting
+- Unit testing and software quality
+- Git and GitHub workflows
+- AI application development using GitHub Copilot Agent
 
 ## Requirements
 
@@ -187,3 +238,12 @@ Provider tests mock the Azure client; they do not make a live Azure request. To 
 - Exported TXT files are also stored locally in readable form under `exports/`.
 - Prompts and recent chat context are sent to the Azure OpenAI deployment configured in `.env`.
 - This starter app does not provide rate limiting, account recovery, or encryption of chat-history files.
+
+## Future Enhancements
+
+- Further improvements to streaming AI responses (streaming is currently supported)
+- Richer Markdown rendering (Markdown-formatted assistant chat is currently supported)
+- Code syntax highlighting
+- Voice interaction
+- Additional document formats
+- Cloud synchronization
