@@ -35,6 +35,15 @@ See the setup sections below for macOS/Linux instructions and additional configu
 
 <img src="screenshots/dark-chat-screen.png" alt="Dark-themed chat workspace in the Python AI Assistant" width="900">
 
+## Latest Improvements
+
+- Streamed assistant replies in a responsive desktop chat workspace.
+- Create, switch between, rename, and delete conversations.
+- Upload PDF, DOCX, and UTF-8 TXT files to ask questions about their contents.
+- Browse conversation history and export conversations to TXT files.
+- Switch between dark and light themes, with the preference saved per account.
+- Sign in or create an account using a username and PIN.
+
 ## Features
 
 - **Azure AI Foundry integration:** Send prompts to an Azure OpenAI deployment configured through environment settings; GUI responses stream into the chat as they arrive.
